@@ -1,0 +1,127 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T2A]{fontenc}
+\usepackage[russian]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{geometry}
+\geometry{margin=2cm}
+
+\title{Задание №11. Краевые задачи}
+\author{Велегжанин Сергей}
+\date{Декабрь 2026}
+
+\begin{document}
+\maketitle
+
+\section*{Постановка задачи}
+
+Рассматривается краевая задача для ОДУ второго порядка
+\[
+X''(t) = f(t, X, X'), \quad t \in [a; b], \quad X(a) = X_a, \quad X(b) = X_b.
+\]
+
+В качестве тестовой выбрана нелинейная задача с известным точным решением:
+\[
+X'' = 6 X^2, \quad t \in [0; 1], \quad X(0) = 1, \quad X(1) = \tfrac{1}{4}.
+\]
+Точное решение:
+\[
+X(t) = \frac{1}{(1+t)^2}.
+\]
+
+\section*{Метод пристрелки}
+
+Вводя $V = X'$, задача сводится к системе
+\[
+X' = V, \qquad V' = 6 X^2,
+\]
+с краевыми условиями $X(0) = 1$, $X(1) = 1/4$.
+
+\paragraph{Пристрелка слева.}
+Задаём $V(0) = Y_a$ и интегрируем задачу Коши методом Рунге--Кутты 4-го порядка
+с шагом $h = 0.01$ от $t = 0$ до $t = 1$. Получаем $\tilde{X}(1; Y_a)$.
+Условие $\tilde{X}(1; Y_a) = X_b$ решается методом Ньютона по $Y_a$:
+\[
+Y_a^{(k+1)} = Y_a^{(k)} - \frac{\tilde{X}(1; Y_a^{(k)}) - X_b}{\partial \tilde{X}(1; Y_a^{(k)})/\partial Y_a},
+\]
+где производная вычисляется конечными разностями.
+
+\paragraph{Пристрелка справа.}
+Аналогично задаём $V(1) = Y_b$ и интегрируем \emph{назад} с шагом $-h$
+от $t = 1$ до $t = 0$. Условие $\tilde{X}(0; Y_b) = X_a$ решается методом Ньютона по $Y_b$.
+
+\section*{Метод сеток}
+
+Введём равномерную сетку $t_i = a + ih$, $i = 0, 1, \dots, N$,
+где $h = (b-a)/N = 0.01$, $N = 100$.
+
+Аппроксимируя производные центральными разностями
+\[
+X''(t_i) \approx \frac{X_{i-1} - 2X_i + X_{i+1}}{h^2}, \qquad
+X'(t_i)  \approx \frac{X_{i+1} - X_{i-1}}{2h},
+\]
+получаем для внутренних узлов $i = 1, \dots, N-1$ систему
+\[
+\frac{X_{i-1} - 2X_i + X_{i+1}}{h^2}
+= f\!\left(t_i,\, X_i,\, \frac{X_{i+1} - X_{i-1}}{2h}\right),
+\]
+где $X_0 = X_a$, $X_N = X_b$ фиксированы.
+
+Для нашей задачи $f(t, X, V) = 6 X^2$ система принимает вид
+\[
+X_{i-1} - 2X_i + X_{i+1} - 6 h^2 X_i^2 = 0,
+\qquad i = 1, \dots, N-1.
+\]
+
+Обозначим $\mathbf{X} = (X_1, \dots, X_{N-1})^\top$ и определим
+$\mathbf{G}: \mathbb{R}^{N-1} \to \mathbb{R}^{N-1}$:
+\[
+G_i(\mathbf{X}) = X_{i-1} - 2X_i + X_{i+1} - 6 h^2 X_i^2,
+\qquad X_0 = X_a,\; X_N = X_b.
+\]
+Требуется решить нелинейную систему $\mathbf{G}(\mathbf{X}) = 0$.
+
+\paragraph{Якобиан.}
+\[
+\frac{\partial G_i}{\partial X_{i-1}} = 1, \quad
+\frac{\partial G_i}{\partial X_i} = -2 - 12 h^2 X_i, \quad
+\frac{\partial G_i}{\partial X_{i+1}} = 1.
+\]
+Матрица $J = \partial \mathbf{G}/\partial \mathbf{X}$ трёхдиагональна.
+
+\paragraph{Метод Ньютона.}
+\[
+J(\mathbf{X}^{(k)})\, \Delta \mathbf{X}^{(k)} = -\mathbf{G}(\mathbf{X}^{(k)}), \qquad
+\mathbf{X}^{(k+1)} = \mathbf{X}^{(k)} + \Delta \mathbf{X}^{(k)}.
+\]
+Начальное приближение — линейная интерполяция между $X_a$ и $X_b$.
+Итерации ведутся до $\|\mathbf{G}\|_\infty < 10^{-12}$.
+
+\section*{Результаты}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.8\textwidth]{plots.png}
+\caption{Слева: точное решение и три численных решения.
+         Справа: ошибки $|X(t) - X_{\text{exact}}(t)|$ в логарифмическом масштабе.}
+\end{figure}
+
+\begin{center}
+\begin{tabular}{lcc}
+\hline
+Метод & $\max |X - X_{\text{exact}}|$ & $\max |X - X_{\text{exact}}|$ (ожидание) \\
+\hline
+Пристрелка слева  & $\sim 10^{-7}$ & $O(h^4)$ (RK4) \\
+Пристрелка справа & $\sim 10^{-7}$ & $O(h^4)$ (RK4) \\
+Метод сеток       & $\sim 10^{-4}$ & $O(h^2)$ \\
+\hline
+\end{tabular}
+\end{center}
+
+Ошибка методов пристрелки соответствует точности метода Рунге--Кутты 4-го порядка.
+Ошибка метода сеток имеет порядок $O(h^2)$, что при $h = 0.01$ даёт $\approx 10^{-4}$.
+
+Все три решения совпадают в пределах точности метода сеток.
+
+\end{document}

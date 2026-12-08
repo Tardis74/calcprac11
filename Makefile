@@ -1,5 +1,5 @@
 FC = gfortran
-FFLAGS = -O3 -march=native -Wall -Wextra
+FFLAGS = -O3
 
 TARGET = bvp_test
 OBJS = precision_mod.o problem_mod.o shooting_mod.o grid_mod.o main.o
